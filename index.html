@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<title>Life in Tema Community 6 — Prototype</title>
+<style>
+  :root { --ink:#202638; --panel:rgba(255,255,255,.94); --purple:#6b4de6; --mint:#b8f0d0; }
+  * { box-sizing:border-box; }
+  body { margin:0; overflow:hidden; font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif; color:var(--ink); background:#b8d9f0; }
+  #game { display:block; width:100vw; height:100vh; }
+  .panel { position:fixed; z-index:2; background:var(--panel); border:1px solid rgba(40,50,70,.12); border-radius:16px; box-shadow:0 8px 30px #24304a20; backdrop-filter:blur(8px); }
+  #brand { top:14px; left:14px; padding:13px 16px; max-width:min(360px,calc(100vw - 28px)); }
+  #brand h1 { margin:0 0 4px; font-size:17px; letter-spacing:-.3px; }
+  #brand p { margin:0; font-size:12px; color:#606a7d; line-height:1.4; }
+  #stats { top:14px; right:14px; padding:12px 14px; min-width:160px; }
+  .statline { display:flex; justify-content:space-between; gap:18px; font-size:12px; margin:3px 0; }
+  .statline strong { color:#3e2bb0; }
+  #help { left:14px; bottom:14px; padding:12px 14px; width:min(310px,calc(100vw - 28px)); }
+  #help h2 { font-size:12px; margin:0 0 7px; text-transform:uppercase; letter-spacing:.08em; color:#6255b8; }
+  .keys { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
+  kbd { font:600 11px ui-monospace,monospace; background:#f1efff; border:1px solid #d9d2ff; border-radius:5px; padding:3px 6px; }
+  #help p { font-size:11px; line-height:1.45; color:#667085; margin:4px 0 0; }
+  #notice { left:50%; bottom:22px; transform:translateX(-50%); padding:12px 16px; width:max-content; max-width:calc(100vw - 30px); text-align:center; font-size:13px; display:none; }
+  #welcome { inset:0; display:flex; align-items:center; justify-content:center; padding:18px; background:linear-gradient(135deg,#1e2546a8,#47368b70); z-index:5; }
+  #welcome .card { width:min(490px,100%); padding:25px; background:white; border-radius:22px; box-shadow:0 25px 80px #10152b55; }
+  #welcome .eyebrow { color:var(--purple); font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+  #welcome h2 { font-size:29px; letter-spacing:-1px; line-height:1.05; margin:9px 0 10px; }
+  #welcome p { color:#5d6679; font-size:14px; line-height:1.6; }
+  #welcome ul { color:#444d60; padding-left:19px; font-size:13px; line-height:1.8; }
+  #start { border:0; border-radius:11px; background:var(--purple); color:white; padding:12px 17px; font-weight:750; cursor:pointer; width:100%; font-size:14px; margin-top:8px; }
+  #start:hover { background:#5236c9; }
+  #mobile { display:none; position:fixed; right:14px; bottom:14px; z-index:3; gap:6px; }
+  #mobile button { border:0; background:#ffffffd9; box-shadow:0 4px 15px #2222; border-radius:12px; padding:13px 15px; font-weight:bold; }
+  @media(max-width:650px) { #stats { top:auto; bottom:155px; right:12px; min-width:130px; } #brand { top:10px; left:10px; } #help { display:none; } #mobile { display:grid; grid-template-columns:repeat(3,auto); } #mobile button { padding:12px; } }
+  [hidden]{display:none!important}
+  canvas{touch-action:none}
+  #prompt{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:3;border:0;background:#202638e6;color:#fff;border-radius:999px;padding:11px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:8}#fade.on{opacity:1}
+  #dlg{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(460px,92vw);padding:20px}
+  #dlg h3{margin:0 0 8px;font-size:18px}#dlg p{margin:0 0 14px;font-size:14px;line-height:1.55;color:#4a5468}
+  #dlgBtns{display:grid;gap:8px}#dlgBtns button{border:1px solid #d9d2ff;background:#f6f4ff;border-radius:11px;padding:11px 13px;font:inherit;font-size:13px;font-weight:600;line-height:1.35;text-align:left;cursor:pointer}
+  #dlgBtns button:first-child{background:var(--purple);color:#fff;border-color:var(--purple)}
+  #map{left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;padding:12px 14px;max-width:96vw}
+  #map header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#map header strong{font-size:15px}
+  #map button,#mapbtn{border:1px solid #d9d2ff;background:#f6f4ff;border-radius:9px;padding:6px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  #mapbtn{width:100%;margin-top:6px}#mapc{display:block;border-radius:10px}
+  #chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;max-height:84px;overflow:auto}#map small{display:block;margin-top:7px;color:#667085;font-size:11px}
+  #joy{position:fixed;left:22px;bottom:26px;width:120px;height:120px;border-radius:50%;background:#ffffff66;border:2px solid #ffffffaa;z-index:3;display:none;touch-action:none}
+  #joy i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#6b4de6cc}
+  @media(pointer:coarse),(max-width:650px){#joy{display:block}#mobile{display:grid;grid-template-columns:repeat(3,auto)}#brand{display:none}#prompt{bottom:160px}}
+  #rep{inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#1e2546d0;z-index:9;border-radius:0;border:0}
+  #rep .card{width:min(560px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 25px 80px #10152b66}
+  #rep h2{font-family:"Lilita One",Inter,sans-serif;font-size:34px;line-height:1.05;margin:4px 0 8px;font-weight:400;color:#2a1f7a}
+  #rep .bars{display:grid;gap:8px;margin:12px 0}#rep .bar{font-size:12px}#rep .bar i{display:block;height:9px;border-radius:5px;background:#eceaf8;margin-top:3px;overflow:hidden}#rep .bar b{display:block;height:100%;background:var(--purple)}
+  #rep p,#rep li{font-size:13px;line-height:1.55;color:#4a5468}#rep h4{margin:14px 0 4px;font-size:13px}
+  #rep .row{display:flex;gap:8px;margin-top:16px}#rep .row button{flex:1;border:1px solid #d9d2ff;background:#f6f4ff;border-radius:11px;padding:11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}#rep .row button:last-child{background:var(--purple);color:#fff;border-color:var(--purple)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="brand" class="panel">
+  <h1>🌴 Life in Tema Community 6</h1>
+  <p>Explore the neighbourhood · expanded 3D build</p>
+</div>
+<div id="stats" class="panel">
+  <div class="statline"><span>💵 Pocket money</span><strong id="money">GH₵ 120</strong></div>
+  <div class="statline"><span>⚡ Energy</span><strong id="energy">80 / 100</strong></div>
+  <div class="statline"><span>📍 Location</span><strong id="location">Main Street</strong></div>
+  <div class="statline"><span>🏗️ Development</span><strong id="development">50 / 100</strong></div>
+  <div class="statline"><span>🤝 Community</span><strong id="community">50 / 100</strong></div>
+  <div class="statline"><span>🚰 Services</span><strong id="services">–</strong></div>
+  <div class="statline"><span>📅 Year</span><strong id="year">2018</strong></div>
+  <div class="statline"><span>🏠 Kofi’s rent</span><strong id="rent">GH₵ 350</strong></div>
+  <div class="statline"><span>📦 Job</span><strong id="job">none</strong></div>
+  <div class="statline"><span>🧭 Explored</span><strong id="explored">0</strong></div>
+  <button id="mapbtn">🗺 Map · M</button>
+</div>
+<div id="help" class="panel">
+  <h2>How to play</h2>
+  <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span style="font-size:11px;padding:3px">move</span><kbd>SHIFT</kbd><span style="font-size:11px;padding:3px">jog</span></div>
+  <div class="keys"><kbd>DRAG MOUSE</kbd><span style="font-size:11px;padding:3px">look around</span><kbd>SCROLL</kbd><span style="font-size:11px;padding:3px">zoom</span></div>
+  <div class="keys"><kbd>SPACE</kbd><span style="font-size:11px;padding:3px">jump</span><kbd>M</kbd><span style="font-size:11px;padding:3px">map &amp; teleport</span></div>
+  <div class="keys"><kbd>E</kbd><span style="font-size:11px;padding:3px">interact nearby</span><kbd>F</kbd><span style="font-size:11px;padding:3px">community report</span><kbd>ESC</kbd><span style="font-size:11px;padding:3px">close messages</span></div>
+  <p>Walk up to a place and press E. Listen to residents, investigate changes, and make choices about growth, rent, services and shared spaces. This is a fictionalised layout, not an exact street map.</p>
+  <p><strong>Mission:</strong> Decide whether Community 6 is developing in a way that works for everyone.</p>
+</div>
+<div id="notice" class="panel" role="status"></div>
+<div id="mobile">
+  <button id="mapm">🗺 Map</button><button id="interact">E · Interact</button><button id="report">📋 Report</button>
+</div>
+<button id="prompt" hidden></button>
+<div id="joy"><i></i></div>
+<div id="fade"></div>
+<div id="dlg" class="panel" hidden><h3 id="dlgT"></h3><p id="dlgB"></p><div id="dlgBtns"></div></div>
+<div id="map" class="panel" hidden><header><strong>Map of Community 6</strong><button id="mapclose">Close</button></header><canvas id="mapc"></canvas><div id="chips"></div><small>Tap a place on the map or in the list to teleport there.</small></div>
+<div id="welcome" class="panel">
+  <div class="card">
+    <div class="eyebrow">Your first playable build</div>
+    <h2>Welcome to<br>Community 6.</h2>
+    <p>Explore a colourful 3D neighbourhood inspired by Tema Community 6, Ghana. The stories draw on your references: a long-term resident remembers close-knit streets and changing shared spaces, while another describes rent rising from GHS 350 in 2018 to GHS 950 in 2025. Your choices test the question: development for whom?</p>
+    <ul>
+      <li>Smooth third-person movement, a tap-to-teleport map and neighbours to talk to</li>
+      <li>Homes, apartment blocks, SOS ICG school, MYP 5C, KFC, hotels, roads and shared spaces</li>
+      <li>Resident stories inspired by the supplied references</li>
+      <li>Choices that balance development with affordability and community life</li>
+      <li>Resident quests, a rent clock, free throws, tro-tro rides and random events</li>
+      <li>A final report with your evidence journal and a “what if?” recap</li>
+    </ul>
+    <button id="start">Enter the neighbourhood →</button>
+    <p style="font-size:11px;margin-bottom:0">Best on a laptop or desktop. Internet is needed to load the 3D engine. Stories are based on the supplied fictional/essay-style references; this is not a verified documentary map.</p>
+  </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.querySelector('#game');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#b9d9f0');
+scene.fog = new THREE.Fog('#b9d9f0', 48, 115);
+const camera = new THREE.PerspectiveCamera(58, innerWidth/innerHeight, .1, 250);
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+scene.add(new THREE.HemisphereLight('#eaf6ff','#75815b',2.0));
+const sun = new THREE.DirectionalLight('#fff1cf',3.1);
+sun.position.set(-22,35,18); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-48; sun.shadow.camera.right=48; sun.shadow.camera.top=48; sun.shadow.camera.bottom=-48;
+scene.add(sun);
+
+const mat = (color, roughness=1) => new THREE.MeshStandardMaterial({color, roughness});
+const materials = {
+ grass:mat('#82b97b'), road:mat('#555d68'), pavement:mat('#d8d1bc'),
+ white:mat('#f4e9d4'), peach:mat('#e6a17e'), yellow:mat('#efc85f'),
+ mint:mat('#9ccbb0'), blue:mat('#79a8dc'), roof:mat('#a95845'),
+ roof2:mat('#687b91'), dark:mat('#343b46'), glass:mat('#8ec8d6',.35), red:mat('#c92532'), concrete:mat('#c5cbd1'), cream:mat('#f5ead2'), black:mat('#24262c'),
+ wood:mat('#916342'), leaf:mat('#418354'), leaf2:mat('#68a65a'),
+ skin:mat('#8d563b'), skin2:mat('#603b2b'), shirt:mat('#6a4de6'),
+ trousers:mat('#293f65'), shoe:mat('#f5f0e6'), white2:mat('#fffaf0'),
+ shop:mat('#f1c85b'), court:mat('#d58e66'), line:mat('#f6e8c8')
+};
+function mesh(geo, material, x,y,z, cast=true) {
+  const m=new THREE.Mesh(geo,material); m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=true; scene.add(m); return m;
+}
+function box(x,y,z,w,h,d,material,cast=true) { return mesh(new THREE.BoxGeometry(w,h,d),material,x,y,z,cast); }
+
+// Ground and simple street grid
+box(0,-.32,0,120,.5,120,materials.grass,false);
+box(0,-.04,0,12,.12,110,materials.road,false);
+box(0,.025,0,1.1,.02,110,materials.line,false);
+box(0,.02,0,18,.12,12,materials.road,false);
+box(0,.09,0,18,.04,1.2,materials.pavement,false);
+for(let z=-48;z<=48;z+=8) box(0,.035,z,.12,.025,3.4,materials.white2,false);
+// Side lanes
+for (const x of [-9,9]) box(x,-.015,0,2,.12,110,materials.pavement,false);
+for (const z of [-24,24]) box(0,-.01,z,110,.12,2,materials.pavement,false);
+for(let i=-48;i<=48;i+=12) {
+  box(-20,.005,i,16,.10,1.4,materials.road,false);
+  box(20,.005,i,16,.10,1.4,materials.road,false);
+}
+// Crossings
+for(let j=-4;j<=4;j++) box(j*.95,.12,6,.48,.025,2.2,materials.white2,false);
+
+// Windows / doors and interactable places
+const places=[], colliders=[], visited=new Set();
+function solid(x,z,w,d){colliders.push([x-w/2,x+w/2,z-d/2,z+d/2]);}
+function addHouse(name,x,z,wall,roof,kind='home') {
+  const w=kind==='shop'?7:8, d=6, h=3.5; solid(x,z,w,d);
+  box(x,h/2,z,w,h,d,wall);
+  // sloped-looking roof made from a simple gabled prism
+  const roofGeo = new THREE.ConeGeometry(1,1,4,1);
+  const r=mesh(new THREE.ConeGeometry(1,1,4),materials[roof]||materials.roof,x,h+.35,z);
+  r.scale.set(w*.78,1.8,d*.9); r.rotation.y=Math.PI/4;
+  // front facade points toward z+
+  box(x,1.35,z+d/2+.035,1.35,2.65,.12,materials.wood);
+  box(x-w*.27,2.35,z+d/2+.07,1.2,.85,.12,materials.glass);
+  box(x+w*.27,2.35,z+d/2+.07,1.2,.85,.12,materials.glass);
+  // window dividers
+  box(x-w*.27,2.35,z+d/2+.14,.07,.85,.04,materials.white2);
+  box(x+w*.27,2.35,z+d/2+.14,.07,.85,.04,materials.white2);
+  // front steps
+  box(x, .18, z+d/2+.65,2.2,.25,1.1,materials.pavement,false);
+  // little front yard
+  box(x,.015,z+d/2+2,w+1,.08,3,materials.grass,false);
+  // Sign
+  const signMat=kind==='shop'?materials.shop:materials.white2;
+  const sw=w*.62; box(x,3.12,z+d/2+.16,sw,.62,.12,signMat);
+  const label=makeLabel(name,kind==='shop'?'#533900':'#344050');
+  label.position.set(x,3.12,z+d/2+.235); label.scale.set(sw*.94,.5,1); scene.add(label);
+  places.push({name,x,z,kind,fz:z+d/2,description:kind==='shop'?'Browse the shelves for a snack.':kind==='court'?'Take a break and meet neighbours.':'Visit this home and imagine the stories happening inside.'});
+}
+// Building signs use a painted-sign font (Lilita One), drawn once the font has loaded.
+const labelList=[];
+function makeLabel(text,color='#263238') {
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,toneMapped:false,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  m.userData={text,color}; labelList.push(m); return m;
+}
+function drawLabels() {
+  for(const m of labelList) {
+    const {text,color}=m.userData, H=256, W=Math.round(H*m.scale.x/m.scale.y);
+    const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+    let fs=190; const fam=px=>`${px}px "Lilita One","Arial Black",Impact,sans-serif`;
+    g.font=fam(fs); const tw=g.measureText(text).width; if(tw>W*.94) fs*=W*.94/tw;
+    g.font=fam(fs); g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round';
+    if(color==='#ffffff'){g.strokeStyle='#1d2a44';g.lineWidth=fs*.14;g.strokeText(text,W/2,H*.54);}
+    g.fillStyle=color; g.fillText(text,W/2,H*.54);
+    const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    m.material.map=tex; m.material.needsUpdate=true;
+  }
+}
+addHouse('AKOSUA HOUSE',-17,-13,materials.white,'roof');
+addHouse('THE MENSAHS',17,-13,materials.peach,'roof2');
+addHouse('PROVISION SHOP',-18,13,materials.shop,'roof2','shop');
+addHouse('AUNTIE AMA',18,13,materials.mint,'roof');
+addHouse('FAMILY HOME',-28,31,materials.blue,'roof2');
+addHouse('COMMUNITY HOME',28,31,materials.yellow,'roof');
+
+// A small community court
+box(0,.06,25,14,.18,11,materials.court,false);
+box(0,.17,25,12,.03,9,materials.line,false);
+box(0,.18,25,1.2,.035,9,materials.line,false);
+for(const x of [-5.5,5.5]) {
+  box(x,1.3,25, .18,2.5,.18,materials.white2);
+  box(x,2.5,25,1.5,.12,.15,materials.white2);
+}
+const courtLabel=makeLabel('COMMUNITY COURT','#ffffff');courtLabel.position.set(0,5,25);courtLabel.scale.set(6,1.5,1);scene.add(courtLabel);
+places.push({name:'Community Court',x:0,z:25,kind:'court',fz:28.7,description:'You chat with a neighbour at the community court. Your energy improves a little.'});
+
+// New landmarks: school campus, KFC, hotels and denser housing.
+function addLandmarkSign(name, x, y, z, width, color='#ffffff', textColor='#263238') {
+  box(x,y,z,width,.62,.16,mat(color));
+  const label=makeLabel(name,textColor); label.position.set(x,y,z+.095); label.scale.set(width*.94,.5,1); scene.add(label);
+}
+function addTallBuilding(name,x,z,wallColor,floors,kind='hotel',width=9,depth=7) {
+  const wall=mat(wallColor);
+  const height=floors*2.35; solid(x,z,width,depth);
+  box(x,height/2,z,width,height,depth,wall);
+  // Flat roof and a simple entrance canopy
+  box(x,height+.12,z,width+.25,.24,depth+.25,materials.roof2);
+  box(x,.95,z+depth/2+.12,2.0,1.9,.18,materials.dark);
+  box(x,.8,z+depth/2+.23,1.35,1.25,.08,materials.glass);
+  // Repeated front windows and balcony rails create a recognisable multi-storey facade.
+  for(let floor=0;floor<floors;floor++) {
+    const wy=1.25+floor*2.35;
+    for(const wx of [-width*.31,...(floor?[0]:[]),width*.31]) {
+      box(x+wx,wy,z+depth/2+.075,1.18,1.05,.10,materials.glass);
+      box(x+wx,wy,z+depth/2+.14,.07,1.05,.04,materials.white2);
+      if(kind==='housing') box(x+wx,wy-.62,z+depth/2+.18,1.35,.08,.12,materials.dark,false);
+    }
+  }
+  addLandmarkSign(name,x,2.43,z+depth/2+.2,Math.min(7.5,width*.95),kind==='hotel'?'#ffffff':kind==='housing'?'#f7f2e9':'#e8f0f4', '#25334a');
+  // Entrance forecourt
+  box(x,.04,z+depth/2+2,width+2,.12,3,materials.pavement,false);
+  places.push({name,x,z,kind,fz:z+depth/2,description:kind==='hotel'?'A new hotel brings jobs and visitors, but the area also needs reliable water, drainage and fair local opportunities.':kind==='housing'?'Residents need more homes, but affordability, ventilation, water and space for families matter as much as the number of floors.':'A school can create opportunity when students have safe routes, facilities and a welcoming community.'});
+}
+function addSchoolCampus() {
+  const x=-29,z=-27,w=15,d=9,h=5.5; solid(x,z,w,d); solid(x+8,z+1.5,7,6);
+  box(x,h/2,z,w,h,d,materials.cream);
+  box(x,h+.18,z,w+.5,.36,d+.5,materials.roof2);
+  // Classroom windows across two levels
+  for(const y of [1.6,3.9]) for(const wx of [-5.2,-1.75,1.75,5.2]) {
+    box(x+wx,y,z+d/2+.08,1.45,.95,.12,materials.glass);
+    box(x+wx,y,z+d/2+.16,.08,.95,.04,materials.white2);
+  }
+  box(x,1.25,z+d/2+.16,2.1,2.5,.2,materials.wood);
+  box(x,2.65,z+d/2+.3,2.8,.5,.14,materials.blue);
+  const schoolLabel=makeLabel('SOS ICG','#ffffff');schoolLabel.position.set(x,2.65,z+d/2+.385);schoolLabel.scale.set(2.6,.42,1);scene.add(schoolLabel);
+  // Courtyard, assembly area and a dedicated MYP 5C classroom marker
+  box(x,.02,z+9,w+5,.12,7,materials.grass,false);
+  box(x+8,1.8,z+1.5,7,3.6,6,materials.blue);
+  box(x+8,3.75,z+1.5,7.2,.22,6.2,materials.roof2);
+  for(const wx of [x+6.2,x+8,x+9.8]) box(wx,2.0,z+4.56,1.0,1.1,.12,materials.glass);
+  addLandmarkSign('MYP 5C',x+8,3.05,z+4.65,4.0,'#ffffff','#3449a8');
+  addLandmarkSign('SOS ICG SCHOOL',x,4.7,z+d/2+.22,8.5,'#f8fafc','#25334a');
+  places.push({name:'SOS ICG School',x,z,kind:'school',fz:z+d/2,description:'Welcome to the SOS ICG campus. The MYP 5C class is part of this neighbourhood build. Explore how schools, safe streets and community facilities contribute to development.'});
+  places.push({name:'MYP 5C Classroom',x:x+8,z:z+1.5,kind:'classroom',fz:z+4.5,description:'MYP 5C classroom: your class challenge is to design a Community 6 that has opportunity, affordable homes, useful businesses and safe shared spaces.'});
+}
+function addKFC() {
+  const x=29,z=-27,w=10,d=7,h=4.4; solid(x,z,w,d);
+  box(x,h/2,z,w,h,d,materials.white2);
+  box(x,h-.45,z,w+.15,.9,d+.18,materials.red);
+  box(x,1.45,z+d/2+.12,2.1,2.7,.18,materials.glass);
+  box(x-w*.29,2.1,z+d/2+.13,1.6,1.1,.16,materials.glass);
+  box(x+w*.29,2.1,z+d/2+.13,1.6,1.1,.16,materials.glass);
+  addLandmarkSign('KFC',x,3.75,z+d/2+.25,4.5,'#ffffff','#c92532');
+  box(x,.03,z+d/2+2,w+2,.12,3,materials.pavement,false);
+  places.push({name:'KFC',x,z,kind:'restaurant',fz:z+d/2,description:'KFC adds a familiar fast-food option and potential jobs. Consider traffic, waste, local traders and whether nearby businesses also benefit.'});
+}
+addSchoolCampus();
+addKFC();
+addTallBuilding('TEMA BAY HOTEL',19,-34,'#e5c6a2',4,'hotel',10,8);
+addTallBuilding('COMMUNITY 6 HOTEL',-8,-37,'#d8e3ed',3,'hotel',9,7);
+addTallBuilding('MYP 5C RESIDENCES',19,34,'#d9d6ee',4,'housing',10,8);
+addTallBuilding('COMMUNITY APARTMENTS',-20,37,'#cbd9c7',3,'housing',11,8);
+addTallBuilding('NEW TOWNHOUSES',8,42,'#efcfb0',2,'housing',10,7);
+
+// Trees
+function tree(x,z,scale=1) {
+  solid(x,z,.7,.7);
+  mesh(new THREE.CylinderGeometry(.22*scale,.35*scale,2.1*scale,7),materials.wood,x,1.05*scale,z);
+  mesh(new THREE.IcosahedronGeometry(1.25*scale,1),materials.leaf,x,2.5*scale,z);
+  mesh(new THREE.IcosahedronGeometry(.85*scale,1),materials.leaf2,x+.55*scale,2.65*scale,z+.12*scale);
+}
+for(const [x,z,s] of [[-12,-25,1],[-24,-2,1.2],[12,-25,1],[25,-3,1.15],[-30,10,.9],[30,10,1.1],[-12,36,1],[12,36,1.1],[-36,-20,1],[36,-20,1]]) tree(x,z,s);
+
+// street lights
+for(const [x,z] of [[-8,-6],[8,-6],[-8,18],[8,18],[-8,38],[8,38]]) {
+  mesh(new THREE.CylinderGeometry(.07,.1,4,8),materials.dark,x,2,z);
+  box(x,4,z+.25,.6,.12,.25,materials.yellow,false);
+}
+// low garden fences
+for(const [x,z] of [[-17,-8],[17,-8],[-18,18],[18,18]]) {
+  for(let i=-3;i<=3;i++) box(x+i*.7,.35,z, .1,.7,.1,materials.white2,false);
+  box(x,.55,z,4.5,.1,.1,materials.white2,false);
+}
+// Clouds
+for(const [x,y,z] of [[-25,18,-35],[20,22,-40],[35,17,5]]) {
+  for(const [dx,dy,dz,r] of [[0,0,0,2.4],[2,0,.2,1.8],[-2,.2,0,1.5]]) mesh(new THREE.SphereGeometry(r,12,10),materials.white2,x+dx,y+dy,z+dz,false);
+}
+
+// Player: stylised blocky person
+const player = new THREE.Group(); scene.add(player);
+const body = new THREE.Group(); player.add(body);
+function bodyMesh(geo, material, x, y, z) { const part = mesh(geo, material, x, y, z); body.add(part); return part; }
+bodyMesh(new THREE.CylinderGeometry(.23,.28,.85,8),materials.shirt,0,1.15,0);
+bodyMesh(new THREE.SphereGeometry(.29,16,12),materials.skin,0,1.83,0);
+bodyMesh(new THREE.SphereGeometry(.3,12,8),materials.dark,0,2.03,-.035);
+const armL=bodyMesh(new THREE.BoxGeometry(.12,.36,.12).translate(0,-.18,0),materials.skin,-.35,1.46,0);
+const armR=bodyMesh(new THREE.BoxGeometry(.12,.36,.12).translate(0,-.18,0),materials.skin,.35,1.46,0);
+const leftLeg=bodyMesh(new THREE.BoxGeometry(.18,.55,.2).translate(0,-.275,0),materials.trousers,-.13,.83,0);
+const rightLeg=bodyMesh(new THREE.BoxGeometry(.18,.55,.2).translate(0,-.275,0),materials.trousers,.13,.83,0);
+leftLeg.add(mesh(new THREE.BoxGeometry(.22,.13,.32),materials.shoe,0,-.64,.06));
+rightLeg.add(mesh(new THREE.BoxGeometry(.22,.13,.32),materials.shoe,0,-.64,.06));
+player.position.set(0,0,2);
+
+const npcs=[], skins=[materials.skin,materials.skin2];
+[['Maame Akosua',-9,-20,'#c2467a','When I came here the streets felt like one big family. Now the open spaces keep shrinking.'],
+ ['Kofi',9,-8,'#e0a030','My rent was GH₵350 in 2018. This year it’s GH₵950. I don’t know how long we can stay.'],
+ ['Efua',-9,20,'#2c8f6a','The hotels bring visitors, but my customers are the families next door. Will they still be here next year?'],
+ ['Kwesi',9,26,'#3b6fd4','There’s no safe crossing between the apartments and our school. We run across between cars.'],
+ ['Nana Yaw',-3,0,'#8a5bd6','More buildings mean more traffic. Roads, water and drains have to grow with them.']].forEach(([name,x,z,c,story],i)=>{
+  const g=new THREE.Group(); scene.add(g);
+  g.add(mesh(new THREE.CylinderGeometry(.24,.3,1.1,8),mat(c),0,.75,0), mesh(new THREE.SphereGeometry(.27,14,10),skins[i%2],0,1.55,0));
+  g.position.set(x,0,z); npcs.push({name,story,kind:'npc',x,z,z0:z,fz:z,g,dir:i%2?1:-1});
+});
+let yaw=0, pitch=.28, zoom=8.5, dragging=false, lastX=0,lastY=0;
+const keys={};
+let money=120, energy=80, lastStep=0, messageTimer=null;
+let development=50, community=50;
+const moneyEl=document.querySelector('#money'), energyEl=document.querySelector('#energy'), locEl=document.querySelector('#location');
+const developmentEl=document.querySelector('#development'), communityEl=document.querySelector('#community');
+let choicesMade = new Set();
+function clampScore(v){ return Math.max(0,Math.min(100,v)); }
+function updateStats() {
+  moneyEl.textContent='GH₵ '+money;
+  energyEl.textContent=Math.round(energy)+' / 100'; exploredEl.textContent=visited.size+' / '+(places.length+npcs.length);
+  developmentEl.textContent=development+' / 100';
+  communityEl.textContent=community+' / 100';
+}
+const notice=document.querySelector('#notice');
+function say(text) {
+  notice.textContent=text; notice.style.display='block';
+  clearTimeout(messageTimer); messageTimer=setTimeout(()=>notice.style.display='none',3600);
+}
+function closestPlace() {
+  let found=null, best=Infinity;
+  for(const p of places.concat(npcs)) {const d=Math.hypot(player.position.x-p.x,player.position.z-p.fz),r=p.kind==='court'?8:p.kind==='npc'?3.8:5.5;if(d<r&&d<best){best=d;found=p;}}
+  return found;
+}
+async function interact0() {
+  if(modalOpen||mapOpen)return;
+  const p=closestPlace();
+  if(!p) {say('Explore a little further to find a place to visit.');return;}
+  visited.add(p.name);
+  // Each location offers a one-time civic decision, so the player explores and weighs trade-offs.
+  if(p.kind==='npc'){await talkNpc(p);updateStats();return;}
+  if(p.kind==='shop') {
+    if(!choicesMade.has('shop')) {
+      const choice=await ask('PROVISION SHOP — A local trader says prices and rent are rising. Support a small-business improvement plan? OK = help organise a clean, safe market street (+community, modest cost). Cancel = prioritise rapid commercial expansion (+development, less community).');
+      choicesMade.add('shop');
+      if(choice && money>=15){money-=15;community=clampScore(community+12);development=clampScore(development+3);say('You helped organise the market street. Small traders feel heard. −GH₵15 · Community +12 · Development +3');}
+      else if(choice){say('You need GH₵15 to fund the community plan. You can return later with more money.');choicesMade.delete('shop');}
+      else {development=clampScore(development+12);community=clampScore(community-7);say('The street is marked for faster commercial growth. Development rises, but some traders worry about being priced out.');}
+    } else if(money>=10) {money-=10;energy=Math.min(100,energy+18);say('You bought a snack at the provision shop. −GH₵10 · Energy +18');}
+    else say('You need GH₵10 to buy a snack.');
+  } else if(p.kind==='court') {
+    if(!choicesMade.has('court')) {
+      const choice=await ask('COMMUNITY COURT — Residents ask for a safe shared space and repairs. OK = protect the court and improve basic services (+community). Cancel = use the space for a new commercial building (+development, community falls).');
+      choicesMade.add('court');
+      if(choice){community=clampScore(community+14);development=clampScore(development+2);energy=Math.min(100,energy+12);say('You protected the shared court and asked for repairs. Community +14 · Development +2 · Energy +12');}
+      else {development=clampScore(development+14);community=clampScore(community-12);say('A new commercial site is proposed. It may bring investment, but the neighbourhood loses a shared gathering place.');}
+    } else {energy=Math.min(100,energy+8);say('You take a breather at the court. Energy +8.');}
+  } else if(p.kind==='school' || p.kind==='classroom') {
+    const key='school-'+p.name;
+    if(!choicesMade.has(key)) {
+      const choice=await ask(p.name+' — Choose a neighbourhood priority. OK = support school facilities and safe walking routes (+community, +development). Cancel = prioritise nearby commercial investment (+development, but less community benefit).');
+      choicesMade.add(key);
+      if(choice){community=clampScore(community+10);development=clampScore(development+5);say('You backed learning spaces and safer routes. Community +10 · Development +5');}
+      else {development=clampScore(development+9);community=clampScore(community-5);say('Commercial investment is prioritised. It may bring activity, but school access and public space need attention.');}
+    } else say(p.name+': '+p.description);
+  } else if(p.kind==='restaurant') {
+    if(!choicesMade.has('kfc')) {
+      const choice=await ask('KFC — A new fast-food outlet could create jobs. OK = ask for local hiring, bins and safe pedestrian access (+community). Cancel = focus on rapid expansion (+development, less community).');
+      choicesMade.add('kfc');
+      if(choice){community=clampScore(community+7);development=clampScore(development+5);say('You backed local hiring and cleaner, safer access. Community +7 · Development +5');}
+      else {development=clampScore(development+10);community=clampScore(community-4);say('The outlet expands quickly. Jobs and activity may grow, but traffic and waste need managing.');}
+    } else if(money>=20) {money-=20;energy=Math.min(100,energy+25);say('You bought a meal at KFC. −GH₵20 · Energy +25');}
+    else say('You need GH₵20 for a meal.');
+  } else if(p.kind==='hotel') {
+    const key='hotel-'+p.name;
+    if(!choicesMade.has(key)) {
+      const choice=await ask(p.name+' — Hotels can attract visitors and jobs. OK = support local hiring, water efficiency and community benefits (+community). Cancel = prioritise luxury expansion (+development, possible pressure on services).');
+      choicesMade.add(key);
+      if(choice){community=clampScore(community+6);development=clampScore(development+7);say('You negotiated local jobs and community benefits. Community +6 · Development +7');}
+      else {development=clampScore(development+12);community=clampScore(community-6);say('The hotel expands as a major investment. Development rises, but pressure on utilities and housing may increase.');}
+    } else say(p.name+': '+p.description);
+  } else if(p.kind==='housing' || p.name==='AKOSUA HOUSE' || p.name==='THE MENSAHS' || p.name==='AUNTIE AMA' || p.name==='FAMILY HOME' || p.name==='COMMUNITY HOME') {
+    const key='home-'+p.name;
+    if(!choicesMade.has(key)) {
+      const choice=await ask(p.name+' — A resident describes changing rents and crowded homes. OK = support affordable housing and repairs (+community). Cancel = support higher-end redevelopment (+development, community falls).');
+      choicesMade.add(key);
+      if(choice){community=clampScore(community+10);development=clampScore(development+4);say('You backed affordable homes and repairs. The area can improve without forcing every long-term resident out. Community +10 · Development +4');}
+      else {development=clampScore(development+13);community=clampScore(community-10);say('New investment is encouraged. The neighbourhood looks more prosperous, but residents on fixed incomes may struggle to stay.');}
+    } else {say(p.name+': '+p.description);}
+    energy=Math.min(100,energy+3);
+  } else {
+    say(p.name+': '+p.description);
+  }
+  updateStats();
+}
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(modalOpen){dlgKey(k);return;}
+  if(k==='m'){toggleMap();return;}
+  if(k==='escape'&&mapOpen){toggleMap(false);return;}
+  keys[k]=true;
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+  if(k==='e'&&!e.repeat)interact();
+  if(k==='escape'){notice.style.display='none';}
+  if(k==='f') showReport();
+});
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointerup',()=>dragging=false);
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+  yaw-=dx*.006; pitch=Math.max(-.05,Math.min(.8,pitch+dy*.004));
+});
+canvas.addEventListener('wheel',e=>{zoom=Math.max(4.5,Math.min(14,zoom+e.deltaY*.008));},{passive:true});
+document.querySelector('#start').addEventListener('click',()=>document.querySelector('#welcome').style.display='none');
+document.querySelector('#interact').addEventListener('click',interact);
+document.querySelector('#report').addEventListener('click',()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'f'})));
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+document.querySelectorAll('[data-key]').forEach(b=>{
+  const k=b.dataset.key;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+const $=q=>document.querySelector(q), exploredEl=$('#explored');
+const joy={x:0,y:0}, vel=new THREE.Vector3(), camPos=new THREE.Vector3(), camLook=new THREE.Vector3();
+let faceA=0, vy=0, phase=0, camSnap=true, statT=0, zoomS=zoom, modalOpen=false, mapOpen=false, dlgRes=null, dlgN=0, hoverPin=-1, MS=500;
+
+// ===== Extra systems: economy, consequences, quests, events, report =====
+const picked={}, growthLog=[], journal=[]; let lastMid=false, started=false, gt=0, year=2018, rentCut=0, upgrades=0, crossing=false, plaza=false, drains=false, job=null, nextEv=40, evBusy=false, evIdx=0, carCd=0, reportShown=false, hudT=0;
+const RENT=[350,420,500,580,680,780,870,950];
+const rentNow=()=>Math.max(350,RENT[Math.min(7,year-2018)]-rentCut);
+const servicesNow=()=>Math.round(clampScore(100-development*.7+upgrades));
+const hemi=scene.children.find(o=>o.isHemisphereLight), DAY=new THREE.Color('#b9d9f0'), NIGHT=new THREE.Color('#1b2540'), bgc=new THREE.Color();
+let AC; function beep(f=440){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);o.stop(AC.currentTime+.25);}catch(e){}}
+document.querySelector('#start').addEventListener('click',()=>{started=true;beep(520);});
+
+// Traffic grows with development
+const cars=[]; for(let i=0;i<10;i++){const lane=i%2?2.4:-2.4,g=new THREE.Group(),cm=mat(['#c92532','#2c8f6a','#efc85f','#3b6fd4','#f4e9d4'][i%5]);
+  g.add(mesh(new THREE.BoxGeometry(1.6,.6,3),cm,0,.45,0),mesh(new THREE.BoxGeometry(1.4,.5,1.5),materials.glass,0,.95,-.2));
+  g.position.set(lane,0,-50+i*10);g.rotation.y=lane>0?Math.PI:0;scene.add(g);cars.push({g,v:(lane>0?-1:1)*(4+i%3)});}
+
+const GREET={'Maame Akosua':'Maakye! ','Kofi':'Ɛte sɛn? ','Efua':'Akwaaba! ','Kwesi':'Agoo! ','Nana Yaw':'Ɛyɛ! '};
+function npcLine(n){
+  const c=picked['COMMUNITY COURT'], sh=picked['PROVISION SHOP'];
+  if(n.name==='Maame Akosua') return c===0||c===2?'You protected the court. Children still play there — that is what this place was.':c===1?'They built over the court. Where will our children play now?':n.story;
+  if(n.name==='Kofi') return 'Rent is GH₵'+rentNow()+' in '+year+'. In 2018 it was GH₵350. '+(rentNow()>700?'We may have to leave.':'We are holding on, for now.');
+  if(n.name==='Efua') return sh===0?'The market street is cleaner and my neighbours still buy from me. Thank you.':sh===1?'Prices rose and my customers are fewer. Will they still be here next year?':n.story;
+  if(n.name==='Kwesi') return crossing?'The zebra crossing works! We cross together now.':n.story;
+  return drains?'The drains are clear this year. But more buildings still mean more traffic.':development>70?'The traffic worsens every month and the drains cannot cope.':n.story;
+}
+const SPECIAL={
+ 'Kofi':{once:1,label:'Help him negotiate with his landlord (−GH₵20)',run(n){if(money<20)return say('You need GH₵20.');money-=20;n.did=1;rentCut=120;community=clampScore(community+5);beep(660);say('The landlord agrees to a smaller rise. Kofi’s rent −GH₵120 · Community +5');}},
+ 'Efua':{label:'Take a delivery job for her stall (+GH₵25, 70s)',run(n){if(job)return say('Finish your current delivery first.');const t=['Nana Yaw','Kwesi','Kofi','Maame Akosua'];job={to:t[Math.floor(Math.random()*4)],t:70};say('Deliver Efua’s order to '+job.to+' within 70 seconds!');}},
+ 'Kwesi':{once:1,label:'Fund a zebra crossing near the school (−GH₵25)',run(n){if(money<25)return say('You need GH₵25.');money-=25;n.did=1;crossing=true;upgrades+=8;community=clampScore(community+8);for(let j=-4;j<=4;j++)box(j*.95,.13,26,.48,.025,2.2,materials.white2,false);beep(700);say('A zebra crossing appears. Children cross safely. Community +8 · Services +8');}},
+ 'Nana Yaw':{once:1,label:'Help clear the blocked drains (−15 energy)',run(n){if(energy<15)return say('You are too tired. Rest first.');energy-=15;n.did=1;drains=true;upgrades+=8;community=clampScore(community+5);beep(640);say('The drains run clear. Community +5 · Services +8');}}
+};
+
+// Interaction wrapper: compromise, hoops, visible consequences
+async function interact(){
+  if(modalOpen||mapOpen) return;
+  const p=closestPlace();
+  if(p&&p.kind==='court'&&choicesMade.has('court')&&picked['COMMUNITY COURT']!==1){await hoops();updateStats();return;}
+  const d0=development,c0=community,had=Object.keys(picked).length; lastMid=false;
+  await interact0();
+  const ks=Object.keys(picked);
+  if(ks.length>had){const t=ks[ks.length-1];
+    if(lastMid){development=clampScore(d0+5);community=clampScore(c0+6);say('Compromise: a little growth, a little protection. Development +5 · Community +6');}
+    else if(picked[t]===1) growthLog.push({t,loss:Math.max(0,c0-community)});
+    if(t==='COMMUNITY COURT'&&picked[t]===1&&!plaza){plaza=true;const q=places.find(x=>x.kind==='court');
+      box(q.x,2,q.z,10,4,7,materials.concrete);solid(q.x,q.z,10,7);const lb=makeLabel('SHOPPING PLAZA','#344050');lb.position.set(q.x,3.2,q.z+3.6);lb.scale.set(7,.7,1);scene.add(lb);drawLabels();}
+    updateStats();}
+}
+async function hoops(){
+  let pos=0,dir=1,made=0; const iv=setInterval(()=>{pos+=dir*6;if(pos>=100||pos<=0)dir*=-1;const k=Math.round(pos/5);$('#dlgB').textContent='Hit the middle! ['+'▮'.repeat(k)+'·'.repeat(20-k)+']   Scored '+made;},50);
+  for(let sh=0;sh<5;sh++){await dlg('🏀 Free throws','',['Shoot! ('+(sh+1)+' of 5)']);if(Math.abs(pos-50)<=16){made++;beep(740);}else beep(200);}
+  clearInterval(iv); money+=made*4; energy=Math.max(0,energy-8); if(made>=3)community=clampScore(community+1);
+  say('You scored '+made+'/5. Neighbours cheer. +GH₵'+made*4+' · −8 energy'+(made>=3?' · Community +1':''));
+}
+
+// Random events
+const EVENTS=[
+ {t:'Dumsor!',b:'A power cut hits the block. Shops lose stock and homework stops.',o:[['Back a community generator for the school (−GH₵10)',()=>{money=Math.max(0,money-10);community+=6;upgrades+=4;},'The generator keeps lights on. Community +6'],['Wait it out',()=>{community-=5;},'Neighbours grumble. Community −5'],['Push developers to upgrade the grid',()=>{development+=6;upgrades+=3;community-=2;},'Grid upgrade promised. Development +6 · Community −2']]},
+ {t:'Rent notice',b:'A landlord announces a rent rise for a whole block.',o:[['Help neighbours organise (−10 energy)',()=>{energy=Math.max(0,energy-10);community+=7;},'The landlord agrees to talks. Community +7'],['Stay out of it',()=>{community-=6;},'Several families start looking elsewhere. Community −6'],['Welcome the investment',()=>{development+=8;community-=7;},'Property values jump. Development +8 · Community −7']]},
+ {t:'Water cut',b:'Taps run dry as new buildings draw more water.',o:[['Organise a shared tanker (−GH₵10)',()=>{money=Math.max(0,money-10);community+=5;upgrades+=3;},'Water is shared fairly. Community +5'],['Let households cope alone',()=>{community-=5;},'Those who cannot pay go without. Community −5']]},
+ {t:'Developer offer',b:'A developer offers cash if the community agrees to a taller block.',o:[['Accept (+GH₵25)',()=>{money+=25;development+=9;community-=6;},'Cash in, skyline up. Development +9 · Community −6'],['Negotiate community benefits',()=>{development+=4;community+=4;upgrades+=2;},'A clinic and green strip are added. Development +4 · Community +4'],['Refuse',()=>{community+=4;development-=3;},'Residents are relieved. Community +4 · Development −3']]}
+];
+async function runEvent(){
+  evBusy=true; const e=EVENTS[evIdx++%EVENTS.length];
+  const i=await dlg('⚡ '+e.t,e.b,e.o.map(x=>x[0])); e.o[i][1]();
+  development=clampScore(development);community=clampScore(community);beep(480);say(e.o[i][2]);updateStats();evBusy=false;
+}
+
+function worldTick(dt){
+  if(!started||reportShown) return;
+  if(!modalOpen) gt+=dt;
+  const yi=Math.min(7,Math.floor(gt/45)); if(2018+yi!==year){year=2018+yi;say('📅 '+year+' — Kofi’s rent is now GH₵'+rentNow()+'.');}
+  const L=.5+.5*Math.cos((gt%90)/90*Math.PI*2);
+  sun.intensity=.5+2.6*L; if(hemi)hemi.intensity=.6+1.4*L; bgc.copy(DAY).lerp(NIGHT,1-L); scene.background.copy(bgc); scene.fog.color.copy(bgc);
+  const vis=3+Math.floor(development/12);
+  cars.forEach((c,i)=>{c.g.visible=i<vis; c.g.position.z+=c.v*dt; if(c.g.position.z>54)c.g.position.z=-54; if(c.g.position.z<-54)c.g.position.z=54;});
+  carCd-=dt; const P=player.position;
+  if(carCd<=0&&P.y<.6&&!(crossing&&Math.abs(P.z-26)<2.5)) for(const c of cars){ if(c.g.visible&&Math.abs(P.x-c.g.position.x)<1.3&&Math.abs(P.z-c.g.position.z)<2){energy=Math.max(0,energy-15);carCd=2;beep(150);say('🚗 Close call! Cars are fast on Main Street. −15 energy');break;} }
+  if(job){job.t-=dt;if(job.t<=0){say('Time’s up — the delivery went cold.');job=null;}}
+  if(!evBusy&&!modalOpen&&!mapOpen&&gt>=nextEv){nextEv=gt+55;runEvent();}
+  if(year===2025&&gt>=7*45+30&&!modalOpen&&!mapOpen) showReport();
+  hudT+=dt; if(hudT>.25){hudT=0;$('#services').textContent=servicesNow()+' / 100';$('#year').textContent=year;$('#rent').textContent='GH₵ '+rentNow();$('#job').textContent=job?job.to+' · '+Math.ceil(job.t)+'s':'none';}
+}
+
+function showReport(){
+  if(document.querySelector('#rep')) return; reportShown=true; modalOpen=true;
+  const D=development,C=community,S=servicesNow();
+  const title=D>=65&&C>=55?'The Balanced Builder':C>=65&&D>=45?'Community First':C<40?'Growth at Any Cost':'A Mixed Picture';
+  const msg=D>=65&&C>=55?'Fast growth, with real benefits reaching residents.':C>=65&&D>=45?'Steady development that kept neighbours at its centre.':C<40?'Growth came with a high risk of displacement.':'Benefits and pressures sit side by side.';
+  const alt=growthLog.reduce((a,g)=>a+g.loss+10,0);
+  const bar=(l,v)=>`<div class="bar">${l} — ${v}/100<i><b style="width:${v}%"></b></i></div>`;
+  const el=document.createElement('div'); el.id='rep'; el.className='panel';
+  el.innerHTML=`<div class="card"><div class="eyebrow" style="color:#6b4de6;font-size:11px;font-weight:800">COMMUNITY 6 REPORT · ${year}</div><h2>${title}</h2><p>${msg} Kofi’s rent went from GH₵350 to GH₵${rentNow()}.</p>
+  <div class="bars">${bar('🏗️ Development',D)}${bar('🤝 Community wellbeing',C)}${bar('🚰 Services',S)}</div>
+  <h4>Your evidence journal (${journal.length} of ${npcs.length} residents heard)</h4><ul>${journal.map(j=>`<li><b>${j.who}:</b> “${j.line}”</li>`).join('')||'<li>You haven’t listened to any residents yet.</li>'}</ul>
+  <h4>What if?</h4><p>${growthLog.length?`You put growth first ${growthLog.length} time${growthLog.length>1?'s':''}. Had you protected residents instead, Community could be roughly +${alt} higher.`:'You never put growth ahead of residents. Replay and see what faster investment would have changed.'}</p>
+  <p>A place can gain schools, hotels and restaurants while residents still face rising rents or neglected services. Who benefited most in your Community 6?</p>
+  <div class="row"><button id="repKeep">Keep exploring</button><button id="repAgain">Play again</button></div></div>`;
+  document.body.appendChild(el);
+  $('#repKeep').onclick=()=>{el.remove();modalOpen=false;};
+  $('#repAgain').onclick=()=>location.reload();
+}
+
+// Dialogs
+function dlg(title,body,labels) {
+  return new Promise(res=>{
+    modalOpen=true; dlgN=labels.length; $('#dlgT').textContent=title; $('#dlgB').textContent=body;
+    $('#dlgBtns').replaceChildren(...labels.map((l,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+l;b.onclick=()=>dlgRes(i);return b;}));
+    $('#dlg').hidden=false;
+    dlgRes=i=>{$('#dlg').hidden=true;modalOpen=false;dlgRes=null;res(i);};
+  });
+}
+function dlgKey(k){const i=+k-1;if(dlgRes&&i>=0&&i<dlgN)dlgRes(i);}
+async function ask(msg) {
+  const m=msg.match(/^(.*?) — (.*?) OK = (.*?) Cancel = (.*)$/s); if(!m) return confirm(msg);
+  const i=await dlg(m[1],m[2],[m[3].replace(/\.$/,'')+'  (−GH₵8)',m[4].replace(/\.$/,'')+'  (+GH₵15)','Compromise: a bit of both  (−GH₵4)']);
+  lastMid=i===2; picked[m[1]]=i;
+  if(i===0) money=Math.max(0,money-8); else if(i===1) money+=15; else money=Math.max(0,money-4);
+  beep(i===1?260:520);
+  return i!==1;
+}
+async function talkNpc(n) {
+  if(job&&job.to===n.name){money+=25;job=null;community=clampScore(community+2);beep(660);say('Delivery done! '+n.name+' thanks you. +GH₵25 · Community +2');return;}
+  const first=!n.met, sp=SPECIAL[n.name]; n.met=true;
+  const labels=[first?'Listen and ask what would help':'Thank them for sharing',n.gave?'Offer GH₵10 again':'Offer GH₵10 for the household'];
+  if(sp&&!(sp.once&&n.did)) labels.push(sp.label);
+  const line=npcLine(n);
+  const i=await dlg(n.name,'“'+(GREET[n.name]||'')+line+'”',labels);
+  if(i===0){ if(first){community=clampScore(community+3);journal.push({who:n.name,line});say('You listened. '+n.name+' feels heard. Added to your journal. Community +3');} else say(n.name+' nods. “Thank you for listening.”'); }
+  else if(i===1){ if(n.gave) say('You already helped '+n.name+'. Real change needs more than one gift.');
+    else if(money>=10){money-=10;n.gave=true;community=clampScore(community+4);beep(600);say(n.name+' smiles. −GH₵10 · Community +4');}
+    else say('You need GH₵10 to help.'); }
+  else if(i===2) sp.run(n);
+}
+
+// Map and teleport
+const ICON={shop:'🏪',court:'🏀',school:'🏫',classroom:'📚',restaurant:'🍗',hotel:'🏨',housing:'🏢',home:'🏠',street:'📍'};
+const COL={shop:'#e8b13a',court:'#d9774a',school:'#4a6fd4',classroom:'#4a6fd4',restaurant:'#c92532',hotel:'#a0733c',housing:'#6b8f5e',home:'#d9808f',street:'#6b4de6'};
+const pins=[...places,{name:'Main Street',kind:'street',x:0,z:0,fz:0}];
+const mx=$('#mapc').getContext('2d');
+$('#chips').replaceChildren(...pins.map((p,i)=>{const b=document.createElement('button');b.textContent=ICON[p.kind]+' '+p.name;b.onclick=()=>teleport(p);b.onmouseenter=()=>hoverPin=i;b.onmouseleave=()=>hoverPin=-1;return b;}));
+function toggleMap(on=!mapOpen){
+  if(on&&modalOpen)return; mapOpen=on; $('#map').hidden=!on;
+  if(on){MS=Math.max(260,Math.floor(Math.min(innerWidth*.88,innerHeight-240,600)));const c=$('#mapc'),d=Math.min(devicePixelRatio,2);c.width=c.height=MS*d;c.style.width=c.style.height=MS+'px';mx.setTransform(d,0,0,d,0,0);for(const k in keys)keys[k]=false;}
+}
+const CHAT=['“Community 6! Community 6! Enter!” the mate shouts.','Highlife plays on the tro-tro radio as it bumps along.','“Chale, move to the back!” someone laughs.','The tro-tro mate taps the roof twice: “Driver, wait small!”'];
+function teleport(p) {
+  toggleMap(false); const fare=money>=2?2:0; money-=fare; $('#fade').classList.add('on');
+  setTimeout(()=>{player.position.set(p.x,0,p.fz+2.8);vel.set(0,0,0);faceA=Math.PI;player.rotation.y=Math.PI;yaw=Math.PI;camSnap=true;$('#fade').classList.remove('on');say('🚌 '+CHAT[Math.floor(Math.random()*CHAT.length)]+(fare?' −GH₵2':'')+' · Arrived at '+p.name+'.');},700);
+}
+function drawMap() {
+  const sc=MS/110, X=v=>(v+55)*sc, R=(x0,z0,w,d,c)=>{mx.fillStyle=c;mx.fillRect(X(x0),X(z0),w*sc,d*sc);};
+  R(-55,-55,110,110,'#a6d596'); R(-10,-55,20,110,'#e6dfca'); R(-6,-55,12,110,'#5d6572'); R(-9,-6,18,12,'#5d6572');
+  for(let z=-48;z<=48;z+=12){R(-28,z-.7,16,1.4,'#5d6572');R(12,z-.7,16,1.4,'#5d6572');}
+  R(-55,-25,110,2,'#e6dfca'); R(-55,23,110,2,'#e6dfca'); R(-7,19.5,14,11,'#d58e66');
+  for(const [x0,x1,z0,z1] of colliders){
+    if(x1-x0<1){mx.beginPath();mx.arc(X((x0+x1)/2),X((z0+z1)/2),2.5,0,7);mx.fillStyle='#4f9b5c';mx.fill();continue;}
+    R(x0,z0,x1-x0,z1-z0,'#f3ead8'); mx.strokeStyle='#8a7f6a'; mx.lineWidth=1; mx.strokeRect(X(x0),X(z0),(x1-x0)*sc,(z1-z0)*sc);
+  }
+  mx.textAlign='center'; mx.textBaseline='middle';
+  pins.forEach((p,i)=>{const a=X(p.x),b=X(p.z),h=i===hoverPin;mx.beginPath();mx.arc(a,b,h?15:12,0,7);mx.fillStyle=COL[p.kind];mx.fill();mx.lineWidth=2;mx.strokeStyle='#fff';mx.stroke();mx.font=(h?17:14)+'px sans-serif';mx.fillStyle='#fff';mx.fillText(ICON[p.kind],a,b+1);});
+  mx.font='13px "Lilita One",sans-serif'; const used=[];
+  pins.forEach((p,i)=>{const a=X(p.x),b=X(p.z),w=mx.measureText(p.name).width+8;
+    for(const dy of [20,-20]){const r=[a-w/2,b+dy-8,w,16];
+      if(i===hoverPin||!used.some(u=>r[0]<u[0]+u[2]&&u[0]<r[0]+r[2]&&r[1]<u[1]+u[3]&&u[1]<r[1]+r[3])){used.push(r);mx.fillStyle='#ffffffe6';mx.fillRect(...r);mx.fillStyle='#202638';mx.fillText(p.name,a,b+dy);break;}}});
+  mx.save(); mx.translate(X(player.position.x),X(player.position.z)); mx.rotate(Math.atan2(Math.cos(faceA),Math.sin(faceA)));
+  mx.beginPath(); mx.moveTo(11,0); mx.lineTo(-7,-8); mx.lineTo(-7,8); mx.closePath(); mx.fillStyle='#6b4de6'; mx.fill(); mx.strokeStyle='#fff'; mx.lineWidth=2; mx.stroke(); mx.restore();
+}
+function pinAt(e){const r=$('#mapc').getBoundingClientRect(),sc=MS/110,x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=24;pins.forEach((p,i)=>{const d=Math.hypot(x-(p.x+55)*sc,y-(p.z+55)*sc);if(d<bd){bd=d;best=i;}});return best;}
+$('#mapc').addEventListener('pointermove',e=>{hoverPin=pinAt(e);e.target.style.cursor=hoverPin>=0?'pointer':'default';});
+$('#mapc').addEventListener('click',e=>{const i=pinAt(e);if(i>=0)teleport(pins[i]);});
+$('#mapclose').onclick=()=>toggleMap(false);
+['#mapbtn','#mapm'].forEach(q=>$(q).onclick=()=>toggleMap());
+
+// Mobile joystick
+const joyEl=$('#joy'), knob=joyEl.firstElementChild; let joyId=null;
+function joyMove(e){const r=joyEl.getBoundingClientRect(),R=r.width/2;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l;}joy.x=dx/R;joy.y=-dy/R;knob.style.transform=`translate(${dx}px,${dy}px)`;}
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(joyId);joyMove(e);});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+['pointerup','pointercancel'].forEach(v=>joyEl.addEventListener(v,e=>{if(e.pointerId===joyId){joyId=null;joy.x=joy.y=0;knob.style.transform='';}}));
+
+// Interaction prompt + ground ring
+const promptEl=$('#prompt'); promptEl.onclick=interact;
+const ring=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,40),new THREE.MeshBasicMaterial({color:'#6b4de6',transparent:true,opacity:.8,side:THREE.DoubleSide}));
+ring.rotation.x=-Math.PI/2; ring.visible=false; scene.add(ring);
+
+function tick(t) {
+  requestAnimationFrame(tick);
+  const dt=Math.min(.04,(t-(tick.last||t))/1000); tick.last=t;
+  const lock=modalOpen||mapOpen;
+  let f=lock?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+joy.y;
+  let s=lock?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+  const m=Math.hypot(f,s); if(m>1){f/=m;s/=m;}
+  const run=!lock&&keys.shift&&energy>0&&m>0, top=run?8:5;
+  // Smooth acceleration and braking
+  const tx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*top, tz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*top, k=1-Math.exp(-(m>0?9:12)*dt);
+  vel.x+=(tx-vel.x)*k; vel.z+=(tz-vel.z)*k;
+  let px=player.position.x+vel.x*dt, pz=player.position.z+vel.z*dt;
+  for(const [x0,x1,z0,z1] of colliders){ // buildings and trees are solid; you slide along walls
+    const cx=THREE.MathUtils.clamp(px,x0,x1), cz=THREE.MathUtils.clamp(pz,z0,z1), dx=px-cx, dz=pz-cz, d=Math.hypot(dx,dz);
+    if(d<.45&&d>1e-4){px+=dx/d*(.45-d);pz+=dz/d*(.45-d);}
+  }
+  player.position.x=THREE.MathUtils.clamp(px,-54,54); player.position.z=THREE.MathUtils.clamp(pz,-54,54);
+  if(keys[' ']&&player.position.y===0&&!lock) vy=6.5;
+  vy-=20*dt; player.position.y=Math.max(0,player.position.y+vy*dt); if(player.position.y===0&&vy<0) vy=0;
+  const sp=Math.hypot(vel.x,vel.z);
+  if(sp>.4){let df=Math.atan2(vel.x,vel.z)-faceA; df=Math.atan2(Math.sin(df),Math.cos(df)); faceA+=df*(1-Math.exp(-14*dt)); player.rotation.y=faceA;}
+  if(run) energy=Math.max(0,energy-5*dt); else if(energy<100) energy=Math.min(100,energy+(sp>.4?1.2:2)*dt);
+  phase+=sp*dt*2.4; const a=Math.min(sp/5,1.4), sw=Math.sin(phase)*.65*a;
+  leftLeg.rotation.x=sw; rightLeg.rotation.x=-sw; armL.rotation.x=-sw*.9; armR.rotation.x=sw*.9;
+  body.position.y=Math.abs(Math.cos(phase))*.06*a; body.rotation.x=Math.min(sp,8)*.012;
+  statT+=dt; if(statT>.25){statT=0;updateStats();}
+  // Neighbours stroll along the street and turn to face you when you come close
+  for(const n of npcs){
+    const d=Math.hypot(player.position.x-n.x,player.position.z-n.z), walking=d>4.5&&!lock;
+    if(walking){n.z+=n.dir*1.2*dt; if(Math.abs(n.z-n.z0)>9)n.dir*=-1; n.g.rotation.y=n.dir>0?0:Math.PI;}
+    else if(d<=4.5) n.g.rotation.y=Math.atan2(player.position.x-n.x,player.position.z-n.z);
+    n.g.position.z=n.z; n.fz=n.z; n.g.position.y=walking?Math.abs(Math.sin(t*.008+n.x))*.05:0;
+  }
+  worldTick(dt);
+  // Smooth follow camera
+  zoomS+=(zoom-zoomS)*(1-Math.exp(-10*dt));
+  const horiz=Math.cos(pitch)*zoomS, vert=Math.sin(pitch)*zoomS+2.1, ty=1.2+player.position.y*.5, ck=camSnap?1:1-Math.exp(-12*dt); camSnap=false;
+  const P=player.position;
+  camPos.x+=(P.x-Math.sin(yaw)*horiz-camPos.x)*ck; camPos.y+=(ty+vert-camPos.y)*ck; camPos.z+=(P.z-Math.cos(yaw)*horiz-camPos.z)*ck;
+  camLook.x+=(P.x-camLook.x)*ck; camLook.y+=(ty+.2-camLook.y)*ck; camLook.z+=(P.z-camLook.z)*ck;
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  const fv=58+Math.min(sp,8)*.9; if(Math.abs(fv-camera.fov)>.05){camera.fov+=(fv-camera.fov)*(1-Math.exp(-6*dt));camera.updateProjectionMatrix();}
+  const near=closestPlace();
+  locEl.textContent=near?near.name:'Main Street';
+  promptEl.hidden=!near||lock; if(near) promptEl.textContent='E · '+(near.kind==='npc'?'Talk to ':'Visit ')+near.name;
+  ring.visible=!!near&&!lock;
+  if(near){ring.position.set(near.x,.22,near.fz+(near.kind==='npc'?0:1.4));const q=1+Math.sin(t*.006)*.12;ring.scale.set(q,q,q);}
+  if(mapOpen) drawMap();
+  renderer.render(scene,camera);
+}
+document.fonts.load('64px "Lilita One"').catch(()=>{});
+Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]).then(drawLabels);
+requestAnimationFrame(tick);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
